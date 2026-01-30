@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+
+@theme {
+	/* Colors - Zinc base */
+	--color-background: oklch(1 0 0);
+	--color-foreground: oklch(0.141 0.005 285.823);
+	--color-card: oklch(1 0 0);
+	--color-card-foreground: oklch(0.141 0.005 285.823);
+	--color-popover: oklch(1 0 0);
+	--color-popover-foreground: oklch(0.141 0.005 285.823);
+	--color-primary: oklch(0.141 0.005 285.823);
+	--color-primary-foreground: oklch(0.985 0 0);
+	--color-secondary: oklch(0.967 0.001 286.375);
+	--color-secondary-foreground: oklch(0.141 0.005 285.823);
+	--color-muted: oklch(0.967 0.001 286.375);
+	--color-muted-foreground: oklch(0.552 0.016 285.938);
+	--color-accent: oklch(0.967 0.001 286.375);
+	--color-accent-foreground: oklch(0.141 0.005 285.823);
+	--color-destructive: oklch(0.577 0.245 27.325);
+	--color-destructive-foreground: oklch(0.985 0 0);
+	--color-border: oklch(0.92 0.004 286.32);
+	--color-input: oklch(0.92 0.004 286.32);
+	--color-ring: oklch(0.141 0.005 285.823);
+
+	/* Radius */
+	--radius: 0.5rem;
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+	*,
+	*::before,
+	*::after {
+		@apply border-border;
+	}
+
+	html {
+		@apply scroll-smooth;
+	}
+
+	body {
+		@apply bg-background text-foreground antialiased;
+		font-feature-settings: "rlig" 1, "calt" 1;
+	}
+}
+
+@layer utilities {
+	.step {
+		counter-increment: step;
+	}
+
+	.step::before {
+		@apply absolute w-9 h-9 bg-muted rounded-full font-mono font-medium text-center text-base inline-flex items-center justify-center -indent-px border-4 border-background;
+		content: counter(step);
+		margin-left: -50px;
+	}
+}
