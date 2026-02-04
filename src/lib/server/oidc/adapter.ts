@@ -39,6 +39,9 @@ export function createAdapter(name: string): Adapter {
 				});
 
 				if (existing) {
+					// Merge existing payload with new payload to preserve all fields
+					const mergedPayload = { ...existing.payload, ...payload };
+
 					await db
 						.update(deviceCodes)
 						.set({
@@ -47,6 +50,7 @@ export function createAdapter(name: string): Adapter {
 							scope: payload.scope as string,
 							userId: payload.accountId as string | undefined,
 							status: payload.error ? 'denied' : payload.accountId ? 'approved' : 'pending',
+							payload: mergedPayload as Record<string, unknown>,
 							expiresAt
 						})
 						.where(eq(deviceCodes.deviceCode, id));
@@ -58,6 +62,7 @@ export function createAdapter(name: string): Adapter {
 						scope: payload.scope as string,
 						userId: payload.accountId as string | undefined,
 						status: 'pending',
+						payload: payload as Record<string, unknown>,
 						expiresAt
 					});
 				}
@@ -93,16 +98,29 @@ export function createAdapter(name: string): Adapter {
 					where: eq(deviceCodes.deviceCode, id)
 				});
 
-				if (!result || (result.expiresAt && result.expiresAt < new Date())) {
+				console.log(`[adapter:DeviceCode:find] id=${id}, found=${!!result}, status=${result?.status}, userId=${result?.userId}`);
+
+				if (!result) {
+					console.log(`[adapter:DeviceCode:find] Device code not found`);
 					return undefined;
 				}
 
-				return {
+				if (result.expiresAt && result.expiresAt < new Date()) {
+					console.log(`[adapter:DeviceCode:find] Device code expired`);
+					return undefined;
+				}
+
+				// Return full payload with current accountId
+				const payload = {
+					...result.payload,
 					userCode: result.userCode,
 					clientId: result.clientId,
 					scope: result.scope ?? undefined,
 					accountId: result.userId ?? undefined
 				} as AdapterPayload;
+
+				console.log(`[adapter:DeviceCode:find] Returning payload:`, JSON.stringify(payload, null, 2));
+				return payload;
 			}
 
 			const result = await db.query.tokens.findFirst({
@@ -134,7 +152,9 @@ export function createAdapter(name: string): Adapter {
 				return undefined;
 			}
 
+			// Return full payload with current accountId
 			return {
+				...result.payload,
 				userCode: result.userCode,
 				clientId: result.clientId,
 				scope: result.scope ?? undefined,

@@ -1,6 +1,10 @@
 import { nip19 } from 'nostr-tools';
 import { ADMIN_PUBKEY } from '$env/static/private';
 import { userService } from './services/user.service';
+import { clientService } from './services/client.service';
+
+const NUT21_CLIENT_ID = 'nut21-wallet';
+const NUT21_REDIRECT_URIS = ['http://localhost:33388/callback'];
 
 let initialized = false;
 
@@ -68,8 +72,45 @@ export async function initializeServer() {
 			}
 		}
 
+		// Initialize NUT-21 wallet client
+		await initializeNUT21Client();
+
 		console.log('[init] Server initialization complete');
 	} catch (error) {
 		console.error('[init] Error during initialization:', error);
+	}
+}
+
+async function initializeNUT21Client() {
+	try {
+		const existing = await clientService.findById(NUT21_CLIENT_ID);
+
+		if (!existing) {
+			console.log('[init] Creating NUT-21 wallet client...');
+			await clientService.createPublic({
+				id: NUT21_CLIENT_ID,
+				redirectUris: NUT21_REDIRECT_URIS,
+				grantTypes: ['authorization_code', 'refresh_token', 'urn:ietf:params:oauth:grant-type:device_code'],
+				responseTypes: ['code'],
+				applicationType: 'native'
+			});
+			console.log('[init] NUT-21 wallet client created successfully');
+		} else {
+			// Ensure localhost:33388 redirect is present
+			const currentUris = existing.redirectUris || [];
+			const hasLocalhost = currentUris.includes('http://localhost:33388/callback');
+
+			if (!hasLocalhost) {
+				console.log('[init] Adding localhost:33388/callback to NUT-21 client...');
+				await clientService.update(NUT21_CLIENT_ID, {
+					redirectUris: [...currentUris, 'http://localhost:33388/callback']
+				});
+				console.log('[init] Updated NUT-21 client redirect URIs');
+			} else {
+				console.log('[init] NUT-21 wallet client already configured');
+			}
+		}
+	} catch (error) {
+		console.error('[init] Failed to initialize NUT-21 client:', error);
 	}
 }

@@ -4,6 +4,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Alert, AlertDescription } from '$lib/components/ui/alert';
+	import { tick } from 'svelte';
 
 	let { data, form } = $props();
 
@@ -41,6 +42,9 @@
 
 			const signedEvent = await window.nostr.signEvent(event);
 			eventJson = JSON.stringify(signedEvent);
+
+			// Wait for DOM to update with new eventJson value
+			await tick();
 
 			const formElement = document.getElementById('approve-form') as HTMLFormElement;
 			formElement?.submit();

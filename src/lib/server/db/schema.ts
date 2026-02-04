@@ -11,7 +11,7 @@ export const users = sqliteTable('users', {
 
 export const clients = sqliteTable('clients', {
 	id: text('id').primaryKey(),
-	secretHash: text('secret_hash').notNull(),
+	secretHash: text('secret_hash'),
 	redirectUris: text('redirect_uris', { mode: 'json' }).$type<string[]>(),
 	grantTypes: text('grant_types', { mode: 'json' }).$type<string[]>(),
 	responseTypes: text('response_types', { mode: 'json' }).$type<string[]>(),
@@ -70,5 +70,6 @@ export const deviceCodes = sqliteTable('device_codes', {
 	scope: text('scope'),
 	userId: text('user_id'),
 	expiresAt: integer('expires_at', { mode: 'timestamp' }),
-	status: text('status').default('pending')
+	status: text('status').default('pending'),
+	payload: text('payload', { mode: 'json' }).$type<Record<string, unknown>>()
 });

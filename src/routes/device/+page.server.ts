@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import { verifyNostrSignature, isValidEventTimestamp } from '$lib/server/nostr/verify';
 import { userService } from '$lib/server/services/user.service';
 import { configService } from '$lib/server/services/config.service';
+import { getProvider } from '$lib/server/oidc/provider';
 import type { Event } from 'nostr-tools';
 
 export const load: PageServerLoad = async ({ url }) => {
@@ -15,8 +16,12 @@ export const load: PageServerLoad = async ({ url }) => {
 		return { needsCode: true };
 	}
 
+	// oidc-provider returns user_code with hyphen (e.g., JBSC-XVTL)
+	// but stores it without hyphen (e.g., JBSCXVTL)
+	const normalizedUserCode = userCode.replace(/-/g, '');
+
 	const device = await db.query.deviceCodes.findFirst({
-		where: eq(deviceCodes.userCode, userCode)
+		where: eq(deviceCodes.userCode, normalizedUserCode)
 	});
 
 	if (!device) {
@@ -48,8 +53,10 @@ export const actions: Actions = {
 			return fail(400, { error: 'Missing required fields' });
 		}
 
+		const normalizedUserCode = userCode.replace(/-/g, '');
+
 		const device = await db.query.deviceCodes.findFirst({
-			where: eq(deviceCodes.userCode, userCode)
+			where: eq(deviceCodes.userCode, normalizedUserCode)
 		});
 
 		if (!device || device.status !== 'pending') {
@@ -91,13 +98,36 @@ export const actions: Actions = {
 			return fail(403, { error: 'User account is disabled' });
 		}
 
+		// Create Grant for oidc-provider
+		const provider = await getProvider();
+		const grant = new provider.Grant({
+			clientId: device.clientId,
+			accountId: user.id
+		});
+
+		// Add scopes from the device code request
+		const scopes = device.scope || 'openid';
+		grant.addOIDCScope(scopes);
+
+		const grantId = await grant.save();
+		console.log(`[device:approve] Created grant ${grantId} for user ${user.id}`);
+
+		// Update device code with userId, status, and grantId in payload
+		const existingPayload = (device.payload || {}) as Record<string, unknown>;
+		const updatedPayload = {
+			...existingPayload,
+			grantId,
+			accountId: user.id
+		};
+
 		await db
 			.update(deviceCodes)
 			.set({
 				userId: user.id,
-				status: 'approved'
+				status: 'approved',
+				payload: updatedPayload
 			})
-			.where(eq(deviceCodes.userCode, userCode));
+			.where(eq(deviceCodes.userCode, normalizedUserCode));
 
 		return { success: true };
 	},
@@ -110,10 +140,12 @@ export const actions: Actions = {
 			return fail(400, { error: 'Missing user code' });
 		}
 
+		const normalizedUserCode = userCode.replace(/-/g, '');
+
 		await db
 			.update(deviceCodes)
 			.set({ status: 'denied' })
-			.where(eq(deviceCodes.userCode, userCode));
+			.where(eq(deviceCodes.userCode, normalizedUserCode));
 
 		return { success: true, denied: true };
 	}

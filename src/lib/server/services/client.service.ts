@@ -27,8 +27,11 @@ export const clientService = {
 		tokenEndpointAuthMethod?: string;
 	}) {
 		const id = data.id || generateClientId();
-		const secret = generateClientSecret();
-		const secretHash = hashSecret(secret);
+		const isPublicClient = data.tokenEndpointAuthMethod === 'none';
+
+		// Public clients don't need a secret
+		const secret = isPublicClient ? null : generateClientSecret();
+		const secretHash = secret ? hashSecret(secret) : null;
 
 		await db.insert(clients).values({
 			id,
@@ -46,6 +49,19 @@ export const clientService = {
 			...client,
 			secret
 		};
+	},
+
+	async createPublic(data: {
+		id?: string;
+		redirectUris: string[];
+		grantTypes?: string[];
+		responseTypes?: string[];
+		applicationType?: string;
+	}) {
+		return this.create({
+			...data,
+			tokenEndpointAuthMethod: 'none'
+		});
 	},
 
 	async findById(id: string) {

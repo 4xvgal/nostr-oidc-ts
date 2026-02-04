@@ -31,7 +31,7 @@ const configuration: Configuration = {
 		revocation: '/oidc/token/revocation',
 		introspection: '/oidc/token/introspection',
 		end_session: '/oidc/session/end',
-		code_verification: '/oidc/device',
+		code_verification: '/device',
 		device_authorization: '/oidc/device/auth'
 	},
 
@@ -152,15 +152,25 @@ export async function getProvider(): Promise<Provider> {
 
 	const clients = await clientService.listAll();
 
-	const clientsForProvider: ClientMetadata[] = clients.map((client) => ({
-		client_id: client.id,
-		client_secret: client.secretHash,
-		redirect_uris: client.redirectUris || [],
-		grant_types: (client.grantTypes || ['authorization_code', 'refresh_token']) as ClientMetadata['grant_types'],
-		response_types: (client.responseTypes || ['code']) as ClientMetadata['response_types'],
-		application_type: (client.applicationType || 'web') as ClientMetadata['application_type'],
-		token_endpoint_auth_method: (client.tokenEndpointAuthMethod || 'client_secret_basic') as ClientMetadata['token_endpoint_auth_method']
-	}));
+	const clientsForProvider: ClientMetadata[] = clients.map((client) => {
+		const isPublicClient = client.tokenEndpointAuthMethod === 'none';
+
+		const metadata: ClientMetadata = {
+			client_id: client.id,
+			redirect_uris: client.redirectUris || [],
+			grant_types: (client.grantTypes || ['authorization_code', 'refresh_token']) as ClientMetadata['grant_types'],
+			response_types: (client.responseTypes || ['code']) as ClientMetadata['response_types'],
+			application_type: (client.applicationType || 'web') as ClientMetadata['application_type'],
+			token_endpoint_auth_method: (client.tokenEndpointAuthMethod || 'client_secret_basic') as ClientMetadata['token_endpoint_auth_method']
+		};
+
+		// Only include client_secret for confidential clients
+		if (!isPublicClient && client.secretHash) {
+			metadata.client_secret = client.secretHash;
+		}
+
+		return metadata;
+	});
 
 	const finalConfig: Configuration = {
 		...configuration,
@@ -170,6 +180,21 @@ export async function getProvider(): Promise<Provider> {
 	providerInstance = new Provider(ISSUER, finalConfig);
 
 	providerInstance.proxy = true;
+
+	// Add error listener for debugging
+	providerInstance.on('grant.error', (ctx, error) => {
+		console.error('[oidc:grant.error]', {
+			error: error.message,
+			error_description: error.error_description,
+			error_detail: error.error_detail,
+			grant_type: ctx.oidc?.params?.grant_type,
+			client_id: ctx.oidc?.params?.client_id
+		});
+	});
+
+	providerInstance.on('server_error', (ctx, error) => {
+		console.error('[oidc:server_error]', error);
+	});
 
 	return providerInstance;
 }
