@@ -57,7 +57,24 @@ const configuration: Configuration = {
 			}
 		},
 		revocation: { enabled: true },
-		introspection: { enabled: true }
+		introspection: { enabled: true },
+		resourceIndicators: {
+			enabled: true,
+			defaultResource(_ctx) {
+				return ISSUER;
+			},
+			getResourceServerInfo(_ctx, resourceIndicator) {
+				return {
+					scope: 'openid profile email offline_access',
+					audience: resourceIndicator,
+					accessTokenFormat: 'jwt',
+					accessTokenTTL: 5 * 60
+				};
+			},
+			useGrantedResource(_ctx, _model) {
+				return true;
+			}
+		}
 	},
 
 	ttl: {

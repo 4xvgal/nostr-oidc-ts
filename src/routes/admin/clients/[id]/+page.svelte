@@ -96,6 +96,44 @@
 						<option value="native">Native</option>
 					</select>
 				</div>
+				<div class="space-y-2">
+					<Label>Grant Types</Label>
+					<div class="space-y-2">
+						<div class="flex items-center gap-2">
+							<input
+								type="checkbox"
+								id="grant-authorization_code"
+								name="grantTypes"
+								value="authorization_code"
+								checked={data.client.grantTypes?.includes('authorization_code')}
+								class="rounded"
+							/>
+							<label for="grant-authorization_code" class="text-sm">authorization_code</label>
+						</div>
+						<div class="flex items-center gap-2">
+							<input
+								type="checkbox"
+								id="grant-refresh_token"
+								name="grantTypes"
+								value="refresh_token"
+								checked={data.client.grantTypes?.includes('refresh_token')}
+								class="rounded"
+							/>
+							<label for="grant-refresh_token" class="text-sm">refresh_token</label>
+						</div>
+						<div class="flex items-center gap-2">
+							<input
+								type="checkbox"
+								id="grant-device_code"
+								name="grantTypes"
+								value="urn:ietf:params:oauth:grant-type:device_code"
+								checked={data.client.grantTypes?.includes('urn:ietf:params:oauth:grant-type:device_code')}
+								class="rounded"
+							/>
+							<label for="grant-device_code" class="text-sm">urn:ietf:params:oauth:grant-type:device_code</label>
+						</div>
+					</div>
+				</div>
 			</CardContent>
 
 			<CardFooter class="flex gap-2">

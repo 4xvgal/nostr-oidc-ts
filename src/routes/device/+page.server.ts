@@ -108,16 +108,19 @@ export const actions: Actions = {
 		// Add scopes from the device code request
 		const scopes = device.scope || 'openid';
 		grant.addOIDCScope(scopes);
+		grant.addResourceScope(provider.issuer, scopes);
 
 		const grantId = await grant.save();
 		console.log(`[device:approve] Created grant ${grantId} for user ${user.id}`);
 
 		// Update device code with userId, status, and grantId in payload
+		// Set resource to issuer so oidc-provider issues JWT access tokens
 		const existingPayload = (device.payload || {}) as Record<string, unknown>;
 		const updatedPayload = {
 			...existingPayload,
 			grantId,
-			accountId: user.id
+			accountId: user.id,
+			resource: provider.issuer
 		};
 
 		await db
